@@ -12,7 +12,7 @@ import { fakeFileHash } from "../../src/api/fake";
 export const NOTE = "/#/note/141";
 
 /**
- * Keyed by `fakeFileHash`. `102`, `103` and `143` are absent on purpose: find is refused
+ * Keyed by `fakeFileHash`. `102`, `103`, `143` and `149` are absent on purpose: find is refused
  * for them, and a fetch would surface as an error via the 404.
  */
 export const TEXT: Record<string, TextRecord> = {

@@ -316,7 +316,7 @@ export function createDigestPage(host: DigestHost): DigestPage {
     },
     openSource(d: Digest) {
       if (d.source.fileId === null) return;
-      // A file no viewer opens at a page (an EPUB) opens at its start.
+      // A file not opened at its page (a book, whose pages are laid out here) opens at its start.
       const page = opensAtPage(d) && d.source.page !== null ? d.source.page - 1 : 0;
       host.openFile(d.source.fileId, page);
     },

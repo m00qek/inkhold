@@ -14,6 +14,13 @@ documents and comic books (`.cbz`) open in the same viewer, page by page,
 with your handwriting on them too. A comic book has no text to select or find,
 and only a PDF can be exported as a PDF.
 
+A book (`.epub`) opens in the same viewer too, laid out in pages as the
+tablet's reader lays it out, with its chapters in **Outline** and **Find**
+for its text. Two things it doesn't have yet: the handwriting you made on a
+book on the tablet isn't shown, and the library's search doesn't look inside
+books, only at their names. Its pages are close to the tablet's but not
+always identical, so a page number can be off by one in places.
+
 - **Outline** shows the PDF's own table of contents: choose an entry to go
   there.
 - **Pages** lists every page, and marks the ones you wrote on with the tablet.

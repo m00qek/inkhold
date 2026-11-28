@@ -145,9 +145,15 @@ export class AsyncPdfDocument {
     return new AsyncPdfDocument(x, c, handle);
   }
 
+  /**
+   * Throws when MuPDF can't count them: a book is laid out here, and one too
+   * big to lay out runs out of memory (the worker then starts a fresh decoder).
+   * Never 0 for a failure: the viewer would call the file empty.
+   */
   async pageCount(): Promise<number> {
     const n = await this.c.pageCount(this.alive());
-    return n < 0 ? 0 : n;
+    if (n < 0) throw new Error(lastError(this.x, "couldn't count the pages"));
+    return n;
   }
 
   /** Page size in points. Throws for an out-of-range index. */

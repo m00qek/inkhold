@@ -73,7 +73,8 @@ at the top, goes back to the categories or the sources.
 
 A digest whose file is no longer in the library (it was never synced, or it
 moved) can't be opened, and says so. One from an EPUB or an FB2 offers **Open the
-file** instead: the browser can't open a book at a page yet. If a document's file
+file** instead: an EPUB opens at its start, since the browser's pages for a
+book aren't yet the tablet's page for page; an FB2 has no viewer. If a document's file
 has changed since you took the digest, the digest says so, here and in the
 document's **Digests**: the page it names may no longer hold the passage.
 

@@ -10,8 +10,14 @@ a paragraph pairing "abcd" with "ab<U+FEFF>cd": the invisible character must
 take no width, as in the tablet's layout (Noto Serif, the shim's fallback),
 and one of words with soft hyphens, where the tablet breaks lines.
 
-Usage: python3 make_two_chapter_epub.py two-chapter.epub
+Also writes, given a second path, claims-1536mib.epub: a one-chapter book
+whose chapter's zip entry states 1.5 GiB inflated (its real bytes are a few
+dozen). MuPDF allocates an entry's stated size before inflating it, so this is
+a zip bomb's cost without its bulk: the viewer must say it couldn't load it.
+
+Usage: python3 make_two_chapter_epub.py two-chapter.epub [claims-1536mib.epub]
 """
+import struct
 import sys
 import zipfile
 
@@ -19,7 +25,9 @@ SENTENCE = (
     "The harbour lay quiet under a grey sky, and the boats knocked softly "
     "against the stones while the gulls argued over what the tide had left. "
 )
-CHAPTER_ONE = "".join(f"<p>{SENTENCE * 6}</p>\n" for _ in range(12))
+CHAPTER_ONE = ('<p>Skip to <a href="two.xhtml">chapter two</a>, or read '
+               '<a href="https://example.org/harbour">about the harbour</a>.</p>\n'
+               + "".join(f"<p>{SENTENCE * 6}</p>\n" for _ in range(12)))
 # Long words with soft hyphens (U+00AD): the tablet's reader breaks lines at
 # them, as `hyphens: manual` does; `none` would not.
 SOFT = " ".join(["quix\u00adot\u00adic\u00adal\u00adly"] * 60)
@@ -60,3 +68,27 @@ with zipfile.ZipFile(sys.argv[1], "w") as z:
     for name, text in FILES.items():
         info = zipfile.ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
         z.writestr(info, text, compress_type=zipfile.ZIP_DEFLATED)
+
+if len(sys.argv) > 2:
+    CLAIM = 1536 * 1024 * 1024
+    with zipfile.ZipFile(sys.argv[2], "w") as z:
+        z.writestr(zipfile.ZipInfo("mimetype"), "application/epub+zip", compress_type=zipfile.ZIP_STORED)
+        opf = FILES["book.opf"].replace(
+            '<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>\n', ""
+        ).replace('<item id="c2" href="two.xhtml" media-type="application/xhtml+xml"/>\n', "").replace('<itemref idref="c2"/>', "")
+        for name, text in (("META-INF/container.xml", FILES["META-INF/container.xml"]), ("book.opf", opf)):
+            z.writestr(zipfile.ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0)), text, compress_type=zipfile.ZIP_DEFLATED)
+        z.writestr(zipfile.ZipInfo("one.xhtml", date_time=(2026, 1, 1, 0, 0, 0)),
+                   xhtml("One", "<p>x</p>", ""), compress_type=zipfile.ZIP_DEFLATED)
+    data = bytearray(open(sys.argv[2], "rb").read())
+    name = b"one.xhtml"
+    # The uncompressed size: local header offset 22, central directory 24.
+    for sig, at in ((b"PK\x03\x04", 22), (b"PK\x01\x02", 24)):
+        i = data.find(sig)
+        while i >= 0:
+            n = struct.unpack_from("<H", data, i + (26 if sig == b"PK\x03\x04" else 28))[0]
+            head = 30 if sig == b"PK\x03\x04" else 46
+            if data[i + head:i + head + n] == name:
+                struct.pack_into("<I", data, i + at, CLAIM)
+            i = data.find(sig, i + 4)
+    open(sys.argv[2], "wb").write(data)

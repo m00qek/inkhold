@@ -289,9 +289,11 @@ export const CHILDREN: Record<string, Entry[]> = {
   document: [
     note("141", "Attention Is All You Need", 20, NOW - 9 * DAY, { hasRecognizedText: true }),
     note("142", "Apartment lease — signed", 6, NOW - 26 * DAY, { fileType: "pdf" }),
-    // Uploadable, but no viewer here: the reader's "no preview, download" state.
+    // A book: the document viewer lays it out (`BOOKS` in core/fileKind.ts).
     note("143", "Sourdough — a field guide", 1, NOW - 27 * DAY, { fileType: "epub" }),
-    // Paged documents the PDF viewer opens too (`PAGED_DOCUMENT_TYPES`).
+    // Uploadable, but no viewer here: the reader's "no preview, download" state.
+    note("149", "Kalevala — the old poems", 1, NOW - 27 * DAY, { fileType: "fb2" }),
+    // Documents the PDF viewer opens too (`DOCUMENT_VIEWER_TYPES`): a book, paged ones.
     // Its mark's one page is on page 1, so the card's tile carries that ink.
     note(MARKED_XPS_ID, "Quince — a pocket guide", 3, NOW - 28 * DAY, {
       fileType: "xps",

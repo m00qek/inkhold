@@ -8,7 +8,7 @@
 
 import { el } from "../../ui/dom";
 import type { PageRef } from "../../core/types";
-import { pagedDocument } from "../../core/fileKind";
+import { documentWords } from "../../core/fileKind";
 import { createToolbar } from "../toolbar";
 import { svg, VIEWER_IC } from "../viewer/viewerIcons";
 import { applyPinch, contextualOpener, createPager, createZoomStepper, FIT_PAGE } from "../viewer/viewerControls";
@@ -116,7 +116,7 @@ export function createPdfViewer(deps: ViewerDeps, seam: PdfSeam = defaultPdfSeam
     linkLayer.el,
   );
   // Every paged document opens here; `nameFor` says which kind is open.
-  let kind = pagedDocument("pdf");
+  let kind = documentWords("pdf");
   const body = createViewerBody({ mark: () => kind.badge });
 
   const zoomStepper = createZoomStepper<Zoom>({
@@ -455,7 +455,7 @@ export function createPdfViewer(deps: ViewerDeps, seam: PdfSeam = defaultPdfSeam
     renderer,
     exportDriver,
     nameFor(fileType) {
-      kind = pagedDocument(fileType);
+      kind = documentWords(fileType);
       root.setAttribute("aria-label", `${kind.title} viewer`);
       toolbar.relabel(`${kind.title} viewer`, `${kind.title} controls`);
       // As Outline and Digests: in its place, dimmed with the reason, so the bar keeps its shape.

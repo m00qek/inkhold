@@ -1,7 +1,9 @@
-// An XPS and a CBZ open in the PDF viewer, as their own kind of file: their
-// pages paint, the download row names their type, and the rows that graft a
-// PDF page are not offered. Fixtures from the server's tests: three XPS pages
-// of one word each, and a CBZ of a 300x400 and a 400x300 image.
+// An XPS, a CBZ and a book (EPUB) open in the PDF viewer, as their own kind of
+// file: their pages paint, the download row names their type, and the rows
+// that graft a PDF page are not offered. Fixtures from the server's tests:
+// three XPS pages of one word each, and a CBZ of a 300x400 and a 400x300
+// image; and the decoder's: a two-chapter book, and one whose chapter claims
+// 1.5 GiB (`webapp/wasm/tests/fixtures/make_two_chapter_epub.py`).
 
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
@@ -14,8 +16,12 @@ const fixture = (name: string) =>
 
 const XPS = fixture("text-three-page.xps");
 const CBZ = fixture("two-page.cbz");
+const book = (name: string) =>
+  readFileSync(fileURLToPath(new URL(`../../wasm/tests/fixtures/${name}`, import.meta.url)));
+const EPUB = book("two-chapter.epub");
+const BOMB = book("claims-1536mib.epub");
 /** The fake library's ids (`api/fakeFixtures.ts`). */
-const BY_ID: Record<string, Buffer> = { "146": XPS, "147": CBZ };
+const BY_ID: Record<string, Buffer> = { "146": XPS, "147": CBZ, "143": EPUB };
 
 async function serve(page: Page): Promise<void> {
   await page.route(
@@ -177,4 +183,74 @@ test("a tile is page 1 as the person sees it: with the tablet's ink on it", asyn
     return dark / (d.length / 4);
   });
   expect(pageBottom).toBeLessThan(0.05);
+});
+
+test.describe("a book", () => {
+  test("opens in the document viewer, laid out as the tablet's reader lays it out", async ({ page }) => {
+    const viewer = await open(page, "143", "Book viewer");
+    // Nine pages of 1200 x 1600, as `pdf_decode_abi/book.mjs` pins.
+    await expect(viewer).toContainText("9 pages");
+    await expect.poll(() => inkFraction(page), { timeout: 20_000 }).toBeGreaterThan(0);
+    await expect(viewer.locator(".pdf-page")).toHaveJSProperty("width", await viewer.locator(".pdf-page").evaluate((c: HTMLCanvasElement) => Math.round((c.height * 1200) / 1600)));
+
+    const rows = await downloadRows(page);
+    expect(rows).toContain("Book .epub");
+    expect(rows.some((r) => r.startsWith("PDF"))).toBe(false);
+  });
+
+  test("has text to find", async ({ page }) => {
+    const viewer = await open(page, "143", "Book viewer");
+    const find = page.getByRole("button", { name: "Find in this file" });
+    await expect(find).toBeEnabled();
+    await find.click();
+    await page.getByRole("textbox", { name: "Find in this file" }).fill("gulls");
+    await expect(viewer.locator(".pdfbar__count")).toHaveText(/^1 of \d+/, { timeout: 20_000 });
+  });
+
+  test("lists its chapters in the outline, and an entry goes to its page", async ({ page }) => {
+    const viewer = await open(page, "143", "Book viewer");
+    const opener = viewer.getByRole("button", { name: "Outline", exact: true });
+    await expect(opener).toBeEnabled({ timeout: 20_000 });
+    await opener.click();
+    const rows = viewer.locator(".pdf-outline__row");
+    await expect(rows.locator(".pdf-outline__t")).toHaveText(["One", "Two"]);
+    await expect(rows.locator(".pdf-outline__p")).toHaveText(["1", "6"]);
+    await rows.nth(1).click();
+    await expect(viewer.locator(".pdf-pager__count")).toHaveValue("6 / 9");
+  });
+
+  test("follows its own links: to a chapter inside it, and out to the web", async ({ page }) => {
+    const viewer = await open(page, "143", "Book viewer");
+    await expect(page.locator('.pdf-links a[href="https://example.org/harbour"]')).toHaveCount(1, { timeout: 20_000 });
+    await page.locator('.pdf-links a[href="#/note/143/page/6"]').click();
+    await expect(viewer.locator(".pdf-pager__count")).toHaveValue("6 / 9");
+  });
+
+  test("a book too big to lay out says it can't be read, and the next book opens", async ({ page }) => {
+    await signedIn(page);
+    // The same id, the hostile bytes first: the decoder must refuse them, not die.
+    let hostile = true;
+    await page.route(
+      (url) => url.pathname.startsWith("/file/143"),
+      (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: "application/octet-stream",
+          headers: { "x-content-type-options": "nosniff" },
+          body: hostile ? BOMB : EPUB,
+        }),
+    );
+    await page.goto("/#/note/143");
+    await freezeMotion(page);
+    const viewer = page.getByRole("region", { name: "Book viewer" });
+    // The decoder's refusal, worded as any file it can't read ("Couldn't load"
+    // is for bytes that never arrived); never "This book has no pages."
+    await expect(viewer).toContainText("Couldn't read this file.", { timeout: 20_000 });
+
+    hostile = false;
+    await page.goto("/#/");
+    await page.goto("/#/note/143");
+    await expect(viewer).toContainText("9 pages", { timeout: 20_000 });
+    await expect.poll(() => inkFraction(page), { timeout: 20_000 }).toBeGreaterThan(0);
+  });
 });
