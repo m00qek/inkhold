@@ -185,14 +185,31 @@ test("a tile is page 1 as the person sees it: with the tablet's ink on it", asyn
   expect(pageBottom).toBeLessThan(0.05);
 });
 
-test.describe("a book", () => {
-  test("opens in the document viewer, laid out as the tablet's reader lays it out", async ({ page }) => {
-    const viewer = await open(page, "143", "Book viewer");
-    // Nine pages of 1200 x 1600, as `pdf_decode_abi/book.mjs` pins.
-    await expect(viewer).toContainText("9 pages");
-    await expect.poll(() => inkFraction(page), { timeout: 20_000 }).toBeGreaterThan(0);
-    await expect(viewer.locator(".pdf-page")).toHaveJSProperty("width", await viewer.locator(".pdf-page").evaluate((c: HTMLCanvasElement) => Math.round((c.height * 1200) / 1600)));
+// The default viewport, one 2 px taller (CI's runner fitted the page as this
+// one does: 459 x 611, a width one pixel over 3/4 of the height), and one
+// fitted by another box, so a size that only works out at one can't pass.
+for (const viewport of [{ width: 1280, height: 720 }, { width: 1280, height: 722 }, { width: 1024, height: 900 }]) {
+  test.describe(`a book's page at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
 
+    test("is drawn at the tablet's 3:4, to within MuPDF's rounding", async ({ page }) => {
+      const viewer = await open(page, "143", "Book viewer");
+      // Nine pages of 1200 x 1600, as `pdf_decode_abi/book.mjs` pins.
+      await expect(viewer).toContainText("9 pages");
+      await expect.poll(() => inkFraction(page), { timeout: 20_000 }).toBeGreaterThan(0);
+      // MuPDF rounds each side up from the one scale (`fz_round_rect`), so the
+      // width is within a pixel of 3/4 of the height, never exactly so.
+      const off = () =>
+        viewer.locator(".pdf-page").evaluate((c: HTMLCanvasElement) => (c.height > 0 ? Math.abs(c.width - (c.height * 1200) / 1600) : Infinity));
+      await expect.poll(off).toBeLessThanOrEqual(1);
+    });
+  });
+}
+
+test.describe("a book", () => {
+  test("opens in the document viewer, and offers itself to download", async ({ page }) => {
+    const viewer = await open(page, "143", "Book viewer");
+    await expect(viewer).toContainText("9 pages");
     const rows = await downloadRows(page);
     expect(rows).toContain("Book .epub");
     expect(rows.some((r) => r.startsWith("PDF"))).toBe(false);
