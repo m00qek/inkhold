@@ -92,8 +92,8 @@ test.describe("on a phone", () => {
   // squeezed the file's name out of sight and pushed Restore off the screen.
   test("the bin's preview shows the file's name, and keeps Restore and Delete on screen", async ({ page }) => {
     await signedIn(page);
-    // A file with no viewer of its own (.epub) previews in the bin's overlay.
-    await page.goto("/#/note/143");
+    // A file with no viewer of its own (.fb2) previews in the bin's overlay.
+    await page.goto("/#/note/149");
     await page.locator(".reader__bar").getByRole("button", { name: "More" }).click();
     await page.locator(".menu__pop--float.is-open").getByRole("menuitem", { name: "Move to bin" }).click();
     await expect(page.locator(".bin-toast")).toContainText("Moved");
@@ -101,10 +101,10 @@ test.describe("on a phone", () => {
     await page.locator(".tabbar").getByRole("link", { name: "Library" }).click();
     await page.getByRole("button", { name: "Places" }).click();
     await page.locator(".rail").getByRole("link", { name: /Recycle bin/ }).click();
-    await page.locator(".bin__row", { hasText: "Sourdough" }).locator("button.bin__open").click();
+    await page.locator(".bin__row", { hasText: "Kalevala" }).locator("button.bin__open").click();
 
     const bar = page.locator(".bin-preview__bar");
-    await expect(bar.locator(".bin-preview__title b")).toHaveText("Sourdough — a field guide");
+    await expect(bar.locator(".bin-preview__title b")).toHaveText("Kalevala — the old poems");
     expect((await bar.locator(".bin-preview__title b").boundingBox())!.width).toBeGreaterThan(40);
     for (const label of [/^Restore /, /^Delete .* permanently$/]) {
       const b = (await bar.getByRole("button", { name: label }).boundingBox())!;

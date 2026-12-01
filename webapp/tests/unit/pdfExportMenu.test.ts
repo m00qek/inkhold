@@ -355,10 +355,11 @@ describe("the whole-document PDF export", () => {
     ]);
   });
 
-  it("offers an XPS or a comic book as itself, and no row that grafts a PDF page", () => {
+  it("offers an XPS, a comic book or a book as itself, and no row that grafts a PDF page", () => {
     for (const [fileType, raw] of [
       ["xps", "XPS document"],
       ["cbz", "Comic book"],
+      ["epub", "Book"],
     ] as const) {
       const m = mount({ ...PAGE, hasInk: true, tuned: true, markedPages: 2, fileType });
       expect(m.row("Whole document", raw).hidden).toBe(false);

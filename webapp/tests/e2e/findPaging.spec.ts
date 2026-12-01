@@ -70,8 +70,8 @@ test.describe("find in note", () => {
   });
 
   test("find is not offered over a file that has no recognition to search", async ({ page }) => {
-    // An `.epub`: no viewer and nothing for find to answer.
-    await openNote(page, "/#/note/143");
+    // An `.fb2`: no viewer and nothing for find to answer.
+    await openNote(page, "/#/note/149");
     await expect(findToggle(page)).toBeHidden();
     await page.keyboard.press("ControlOrMeta+f");
     await expect(findBar(page)).toBeHidden();

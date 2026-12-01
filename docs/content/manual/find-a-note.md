@@ -30,7 +30,8 @@ of PDFs, XPS documents and text files, your to-dos and your digests.
 - **Typed text**, from a notebook's text boxes, whether or not the tablet
   recognises the notebook.
 - **PDFs, XPS documents and text files**, from their own text. A comic book's
-  pages are pictures, so it is found by its name. Handwriting on a PDF is not
+  pages are pictures, so it is found by its name, and so is a book (`.epub`):
+  open it and use **Find** to search inside it. Handwriting on a PDF is not
   searchable: see [What doesn't work yet](@/manual/limits.md). To keep a
   browser's search to your notebooks, turn off **Search inside documents**
   under **Search** on your account page: documents are then

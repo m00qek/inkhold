@@ -20,9 +20,9 @@ export const PREVIEWABLE_IMAGE_TYPES: readonly string[] = ["png", "jpg", "jpeg",
  */
 const NOTE_STAGE_TYPES: readonly string[] = ["note", "mark"];
 
-/** How the document viewer speaks of one paged type. */
-export interface PagedDocument {
-  /** Its own name, for labels: "PDF viewer", "Comic book controls". */
+/** How the document viewer speaks of one type it opens. */
+export interface DocumentWords {
+  /** Its own name, for labels: "PDF viewer", "Book controls". */
   title: string;
   /** In a sentence: "Couldn't load this comic book." */
   noun: string;
@@ -36,24 +36,64 @@ export interface PagedDocument {
 
 /**
  * Paged documents: fixed pages that MuPDF opens alike, so the one document
- * viewer shows them all. Only a PDF can be grafted into a new PDF. Never EPUB
- * or FB2: they reflow. The server's `pdf_index.extensions` matches.
+ * viewer shows them all, and the server reads (shape, text) and tiles draw.
+ * Only a PDF can be grafted into a new PDF. The server's
+ * `pdf_index.extensions` matches.
  */
-const PAGED_DOCUMENTS: Readonly<Record<string, PagedDocument>> = {
+const PAGED_DOCUMENTS: Readonly<Record<string, DocumentWords>> = {
   pdf: { title: "PDF", noun: "PDF", download: "PDF document", badge: "PDF", hasText: true },
   xps: { title: "XPS document", noun: "XPS document", download: "XPS document", badge: "XPS", hasText: true },
   cbz: { title: "Comic book", noun: "comic book", download: "Comic book", badge: "CBZ", hasText: false },
 };
 
+/**
+ * Books: they reflow, so their pages exist only once the browser's decoder
+ * lays them out as the tablet's reader does (`ink_layout_book` in
+ * `webapp/wasm/pdf_shim.c`). The document viewer opens them; the server never
+ * does, and a tile stays lettered (laying a book out per tile costs ~0.4 s
+ * and ~50 MiB). Not FB2, not yet.
+ */
+const BOOKS: Readonly<Record<string, DocumentWords>> = {
+  epub: { title: "Book", noun: "book", download: "Book", badge: "EPUB", hasText: true },
+};
+
+const VIEWER_DOCUMENTS: Readonly<Record<string, DocumentWords>> = { ...PAGED_DOCUMENTS, ...BOOKS };
+
 export const PAGED_DOCUMENT_TYPES: readonly string[] = Object.keys(PAGED_DOCUMENTS);
 
+/** Every type the document viewer opens: the paged ones and the books. */
+export const DOCUMENT_VIEWER_TYPES: readonly string[] = Object.keys(VIEWER_DOCUMENTS);
+
+const norm = (fileType: string | null | undefined) => (fileType || "").trim().toLowerCase();
+
+/** Fixed pages: tiles draw page 1 and the server reads them. Never a book. */
 export function isPagedDocument(fileType: string | null | undefined): boolean {
-  return PAGED_DOCUMENT_TYPES.includes((fileType || "").trim().toLowerCase());
+  return PAGED_DOCUMENT_TYPES.includes(norm(fileType));
 }
 
-/** The paged type's words; a PDF's for anything else (the viewer opens as one). */
-export function pagedDocument(fileType: string | null | undefined): PagedDocument {
-  return PAGED_DOCUMENTS[(fileType || "").trim().toLowerCase()] ?? PAGED_DOCUMENTS["pdf"]!;
+/** A book: laid out here, never read by the server (so its Find text is the browser's own). */
+export function isBook(fileType: string | null | undefined): boolean {
+  return Object.hasOwn(BOOKS, norm(fileType));
+}
+
+/** Whether the document viewer opens it: a paged document or a book. */
+export function opensInDocumentViewer(fileType: string | null | undefined): boolean {
+  return DOCUMENT_VIEWER_TYPES.includes(norm(fileType));
+}
+
+/**
+ * Whether the viewer draws the tablet's `.mark` over this type's pages: a paged
+ * document's only, as the server offers (`controlplane.zig` `takesInk`). A
+ * book's pages are laid out here, and only near-match the tablet's, so its
+ * `.epub.mark` stays paired and hidden even if one is ever offered.
+ */
+export function takesInk(fileType: string | null | undefined): boolean {
+  return isPagedDocument(fileType);
+}
+
+/** The type's words in the document viewer; a PDF's for anything else (the viewer opens as one). */
+export function documentWords(fileType: string | null | undefined): DocumentWords {
+  return VIEWER_DOCUMENTS[norm(fileType)] ?? PAGED_DOCUMENTS["pdf"]!;
 }
 
 /** Classify a server-verified `fileType` (lowercase, no dot). */
@@ -92,7 +132,7 @@ export function canPreviewHistory(fileType: string): boolean {
  */
 export function hasDedicatedViewer(fileType: string): boolean {
   const t = (fileType || "").trim().toLowerCase();
-  return fileKind(t) === "note" || t === "spd" || t === "txt" || isPagedDocument(t);
+  return fileKind(t) === "note" || t === "spd" || t === "txt" || opensInDocumentViewer(t);
 }
 
 // --- upload (web → cloud → device) ---

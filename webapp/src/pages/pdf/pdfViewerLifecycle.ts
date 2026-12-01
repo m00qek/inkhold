@@ -2,7 +2,7 @@
 // release it.
 
 import type { Id, NoteMeta, NoteSummary } from "../../core/types";
-import { formatBytes, rawFileUrl, fileTypeLabel, pagedDocument } from "../../core/fileKind";
+import { formatBytes, rawFileUrl, fileTypeLabel, documentWords, takesInk } from "../../core/fileKind";
 import { FIT_PAGE } from "../viewer/viewerControls";
 import { backWord, originSubtitle } from "../viewer/viewerChrome";
 import type { ReaderOrigin } from "../viewer/viewer";
@@ -141,7 +141,7 @@ export function createPdfLifecycle(ctx: PdfViewerCtx): PdfLifecycle {
     st.pageIndex = Math.max(0, page);
     // Named for what it is before anything shows: labels, badge, whether Find applies.
     ctx.nameFor(summary.fileType);
-    body.showPlaceholder(summary.name, `Opening this ${pagedDocument(summary.fileType).noun}…`);
+    body.showPlaceholder(summary.name, `Opening this ${documentWords(summary.fileType).noun}…`);
     ctx.nav.syncPager();
     // As every viewer: focus on ‹ (a keyboard's way back out), unless the
     // route asked for a search, whose field then keeps it.
@@ -151,7 +151,7 @@ export function createPdfLifecycle(ctx: PdfViewerCtx): PdfLifecycle {
       // MuPDF's error handling needs wasm exception handling.
       body.showPlaceholder(
         summary.name,
-        `This browser can't preview this ${pagedDocument(summary.fileType).noun}. Download it to read it, or try a newer browser.`,
+        `This browser can't preview this ${documentWords(summary.fileType).noun}. Download it to read it, or try a newer browser.`,
       );
       return;
     }
@@ -168,10 +168,10 @@ export function createPdfLifecycle(ctx: PdfViewerCtx): PdfLifecycle {
     st.meta = m;
     st.docHash = m.fileHash ?? "";
     // The `.mark` loads without blocking; `loadMark` repaints when it lands.
-    st.annotationsId = m.annotationsId;
+    st.annotationsId = takesInk(m.fileType) ? m.annotationsId : null;
     // "Has handwriting" comes from the pairing; "can paint it" is `loadMark`'s question.
     setVersionsAvailable(st.annotationsId !== null);
-    if (m.annotationsId) void loadMark(m.annotationsId, mine);
+    if (st.annotationsId) void loadMark(st.annotationsId, mine);
     if (m.size > 0) header.setSubtitle(originSubtitle(origin, formatBytes(m.size)));
     const url = rawFileUrl(m.id, m.fileHash, { download: false, bin: st.fromBin });
     // Decided off the URL, never a read-back `href` (an empty one resolves to the
@@ -199,7 +199,7 @@ export function createPdfLifecycle(ctx: PdfViewerCtx): PdfLifecycle {
       // a PDF" (the shim never calls `fz_needs_password`), so the only distinction
       // shown is bytes not arriving versus not opening.
       if (err instanceof PdfLoadError) {
-        body.showPlaceholder(summary.name, `Couldn't load this ${pagedDocument(summary.fileType).noun}.`);
+        body.showPlaceholder(summary.name, `Couldn't load this ${documentWords(summary.fileType).noun}.`);
       } else {
         console.warn("[pdf] open failed:", (err as Error).message ?? err);
         body.showPlaceholder(summary.name, "Couldn't read this file.");
@@ -212,7 +212,7 @@ export function createPdfLifecycle(ctx: PdfViewerCtx): PdfLifecycle {
       originSubtitle(origin, `${st.pageCount} ${st.pageCount === 1 ? "page" : "pages"}`),
     );
     if (st.pageCount === 0) {
-      body.showPlaceholder(summary.name, `This ${pagedDocument(summary.fileType).noun} has no pages.`);
+      body.showPlaceholder(summary.name, `This ${documentWords(summary.fileType).noun} has no pages.`);
       release();
       return;
     }

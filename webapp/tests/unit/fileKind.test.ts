@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { fileKind, formatBytes, rawFileUrl, historyFileUrl, canPreviewHistory, PREVIEWABLE_IMAGE_TYPES, fileTypeLabel, hasDedicatedViewer, isPagedDocument, pagedDocument } from "../../src/core/fileKind";
+import { fileKind, formatBytes, rawFileUrl, historyFileUrl, canPreviewHistory, PREVIEWABLE_IMAGE_TYPES, fileTypeLabel, hasDedicatedViewer, isPagedDocument, documentWords, opensInDocumentViewer, takesInk } from "../../src/core/fileKind";
 
 describe("fileKind", () => {
   it("classifies a verified note as a note", () => {
@@ -145,13 +145,38 @@ describe("paged documents", () => {
 
   it("each has a viewer", () => {
     for (const t of ["pdf", "xps", "cbz"]) expect(hasDedicatedViewer(t)).toBe(true);
-    expect(hasDedicatedViewer("epub")).toBe(false);
   });
 
+
   it("are named by what they are, and say whether there is text to find", () => {
-    expect(pagedDocument("pdf")).toMatchObject({ title: "PDF", noun: "PDF", download: "PDF document", hasText: true });
-    expect(pagedDocument("xps")).toMatchObject({ noun: "XPS document", hasText: true });
-    expect(pagedDocument(" CBZ ")).toMatchObject({ title: "Comic book", noun: "comic book", badge: "CBZ", hasText: false });
-    expect(pagedDocument(null).noun).toBe("PDF");
+    expect(documentWords("pdf")).toMatchObject({ title: "PDF", noun: "PDF", download: "PDF document", hasText: true });
+    expect(documentWords("xps")).toMatchObject({ noun: "XPS document", hasText: true });
+    expect(documentWords(" CBZ ")).toMatchObject({ title: "Comic book", noun: "comic book", badge: "CBZ", hasText: false });
+    expect(documentWords(null).noun).toBe("PDF");
+  });
+});
+
+describe("books", () => {
+  it("an EPUB opens in the document viewer, though its pages aren't fixed", () => {
+    for (const t of ["epub", " EPUB "]) {
+      expect(opensInDocumentViewer(t)).toBe(true);
+      expect(hasDedicatedViewer(t)).toBe(true);
+      expect(isPagedDocument(t)).toBe(false); // no tile render, no server index
+    }
+    for (const t of ["pdf", "xps", "cbz"]) expect(opensInDocumentViewer(t)).toBe(true);
+    for (const t of ["fb2", "mobi", "docx", "", null, undefined]) expect(opensInDocumentViewer(t)).toBe(false);
+  });
+
+  it("is called a book, and has text to find", () => {
+    expect(documentWords("epub")).toMatchObject({ title: "Book", noun: "book", download: "Book", badge: "EPUB", hasText: true });
+  });
+});
+
+describe("the tablet's ink over a document", () => {
+  it("is drawn on a paged document's pages, never on a book's", () => {
+    for (const t of ["pdf", "XPS", "cbz"]) expect(takesInk(t)).toBe(true);
+    // The tablet's page numbers for a book aren't yet ours page for page, so its
+    // `.epub.mark` stays paired and hidden, whatever the metadata offers.
+    for (const t of ["epub", "fb2", "", null]) expect(takesInk(t)).toBe(false);
   });
 });

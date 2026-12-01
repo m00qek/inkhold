@@ -168,8 +168,9 @@ export function sourceGroups(s: DigestSnapshot): SourceGroup[] {
 
 /**
  * Whether the digest's source opens at its page here: a paged document (PDF,
- * XPS, CBZ) or a notebook in the library. An EPUB or an FB2 has no viewer that
- * goes to a page.
+ * XPS, CBZ) or a notebook in the library. A book (EPUB) opens at its start:
+ * its pages are laid out here, and only near-match the tablet's numbers
+ * across a whole book. An FB2 has no viewer.
  */
 export function opensAtPage(d: Digest): boolean {
   const ext = uploadExtension(d.source.path ?? "");

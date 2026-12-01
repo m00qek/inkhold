@@ -57,15 +57,15 @@ test.describe("non-.note files", () => {
   });
 
   test("a type with no viewer gets the honest no-preview state with a working download", async ({ page }) => {
-    // An `.epub` has no viewer, so it lands on the reader's fallback.
+    // An `.fb2` has no viewer, so it lands on the reader's fallback.
     await signedIn(page);
     await mockRawFiles(page);
-    await page.goto("/#/note/143");
+    await page.goto("/#/note/149");
 
     const body = page.locator(".filestage__empty");
     await expect(body).toBeVisible();
-    await expect(body).toContainText("EPUB");
-    await expect(body).toContainText("Sourdough");
+    await expect(body).toContainText("FB2");
+    await expect(body).toContainText("Kalevala");
     await expect(body).toContainText("no preview");
 
     await expect(page.locator(".filestage__img")).toBeHidden();
@@ -74,7 +74,7 @@ test.describe("non-.note files", () => {
 
     const link = body.locator(".filestage__download");
     await expect(link).toBeVisible();
-    expect(await link.getAttribute("href")).toMatch(/^\/file\/143\?v=[0-9a-f]{32}&download=1$/);
+    expect(await link.getAttribute("href")).toMatch(/^\/file\/149\?v=[0-9a-f]{32}&download=1$/);
 
     const [download] = await Promise.all([page.waitForEvent("download"), link.click()]);
     expect(download.suggestedFilename()).toBeTruthy();

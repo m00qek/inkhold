@@ -215,7 +215,7 @@ test.describe("export menu", () => {
 
   test("the menu is not offered for files that are not notes", async ({ page }) => {
     await signedIn(page);
-    await page.goto("/#/note/143"); // an .epub: no viewer, so the reader
+    await page.goto("/#/note/149"); // an .fb2: no viewer, so the reader
     await expect(page.getByRole("region", { name: "Reader" })).toBeVisible();
 
     await expect(exportBtn(page)).toBeHidden();

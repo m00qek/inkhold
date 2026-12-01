@@ -37,6 +37,13 @@ worker's two queries are generated from that list. Only a PDF can be grafted
 into a new PDF. A format that reflows (EPUB, FB2) is never one: laying a book
 out is too much for a Pi.
 
+A book joins `BOOKS` instead: the document viewer opens it (`opensInDocumentViewer`),
+laid out by the browser's decoder as the tablet's reader does (`ink_layout_book`,
+[The browser app](@/contributor/browser-app-rules.md)). The server never reads
+it, so its tile stays lettered, no `.mark` is drawn on it (`takesInk`), a digest
+opens it at its start, and Find builds its text from the decoder's words
+(`pages/pdf/bookText.ts`). EPUB is the one book type.
+
 Then:
 
 1. Add the type's fixture to the fake API (row 7) and an e2e spec that opens

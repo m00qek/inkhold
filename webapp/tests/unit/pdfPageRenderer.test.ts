@@ -62,3 +62,24 @@ describe("the area clamp", () => {
     expect(b).toBeGreaterThanOrEqual(a);
   });
 });
+
+describe("a book's page (1200 x 1600 units, not points)", () => {
+  // Nothing here may assume a page is in points: a book's comes from the
+  // reader's layout box (`INK_BOOK_WIDTH`/`HEIGHT` in pdf_shim.c).
+  const W = 1200, H = 1600;
+
+  it("fits the box as a letter page would, whatever its units", () => {
+    const box = { w: 600, h: 800 };
+    expect(W * fitScaleIn(W, H, box, false)).toBeCloseTo(600);
+    expect(H * fitScaleIn(W, H, box, false)).toBeCloseTo(800);
+    expect(fitScaleIn(W, H, box, true) * W).toBeCloseTo(600);
+  });
+
+  it("is capped by pixels, so 300% on a 2x screen stays within the decoder's budget", () => {
+    const wanted = fitScaleIn(W, H, { w: 900, h: 1200 }, false) * 3 * 2;
+    const got = clampRasterScale(W, H, wanted);
+    expect(W * got * (H * got)).toBeLessThanOrEqual(MAX_RASTER_PIXELS + 1);
+    // At 2x (the PNG export's scale) a book's page is under the cap: 7.7 M px.
+    expect(clampRasterScale(W, H, 2)).toBe(2);
+  });
+});

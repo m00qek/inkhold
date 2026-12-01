@@ -22,7 +22,8 @@ show of it.
 | Image (`.png`, `.jpg`, `.webp`, `.gif`, `.bmp`) | As an image | Its name only | The original |
 | XPS document (`.xps`) | Page by page, with its outline, selectable text, and your handwriting on it (`.mark`) | Its own text, not your handwriting | `.png` or `.ora` per page, with your handwriting; the original `.xps` |
 | Comic book (`.cbz`) | Page by page, one image each, with your handwriting on it (`.mark`) | Its name only | `.png` or `.ora` per page, with your handwriting; the original `.cbz` |
-| EPUB, FB2, Word, Kindle books and anything else | No viewer | Its name only | The original |
+| Book (`.epub`) | Laid out in pages as on the tablet, with its chapters, selectable text and Find; not your handwriting on it | Its name only (Find works inside it) | `.png` or `.ora` per page; the original `.epub` |
+| FB2, Word, Kindle books and anything else | No viewer | Its name only | The original |
 
 Every file's name is searchable. Version history keeps earlier versions of
 every file; notebooks, sketches, text files and images can be previewed there.

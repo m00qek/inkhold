@@ -3,7 +3,7 @@
  * view, whole document) and the composition of a PDF page with its `.mark` ink,
  * which unlike a `.note`'s layers do not share one grid.
  */
-import { PAGED_DOCUMENT_TYPES, pagedDocument } from "../../core/fileKind";
+import { DOCUMENT_VIEWER_TYPES, documentWords } from "../../core/fileKind";
 import { el } from "../../ui/dom";
 import { download } from "../../export/exporter";
 import {
@@ -297,8 +297,8 @@ export function createPdfExports(deps: PdfExportsDeps): PdfExports {
 
   // Whole document: the raw file, and the same bytes with the ink appended.
   const annotatedPdf = menu.item("PDF with annotations", ".pdf", saveDocumentPdf);
-  // One raw row per paged type, the open file's shown: its label names what downloads.
-  const rawItems = new Map(PAGED_DOCUMENT_TYPES.map((t) => [t, menu.rawItem(pagedDocument(t).download, `.${t}`)]));
+  // One raw row per type the viewer opens, the open file's shown: its label names what downloads.
+  const rawItems = new Map(DOCUMENT_VIEWER_TYPES.map((t) => [t, menu.rawItem(documentWords(t).download, `.${t}`)]));
   const wholeGroup = el(
     "div",
     {},
@@ -313,7 +313,7 @@ export function createPdfExports(deps: PdfExportsDeps): PdfExports {
   return {
     refreshGroups(): void {
       const st = deps.state();
-      // `fileType` is a paged one: only they open in this viewer.
+      // `fileType` is one this viewer opens: a paged document or a book.
       const type = st.fileType;
       // Grafting copies a PDF's own page objects: an XPS or a CBZ has none.
       const isPdf = type === "pdf";

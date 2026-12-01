@@ -123,7 +123,7 @@ interface MetaRecord {
   lastAccess: number;
 }
 
-function nullStore(): TextStore {
+export function nullStore(): TextStore {
   return {
     available: false,
     async get() {

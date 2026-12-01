@@ -331,8 +331,9 @@ function commentForm(d: Digest, draft: string, busy: boolean, a: DigestActions, 
 
 /**
  * The page the digest was taken from, small, with its caption: one link to
- * that page, which the app opens itself. A file the app can't open at a page
- * (an EPUB) is a plain link to the file; null when the library hasn't it.
+ * that page, which the app opens itself. A file the app doesn't open at its
+ * page (a book) is a link to the file, opened at its start; null when the
+ * library hasn't it.
  */
 function sourceLink(d: Digest, p: DigestPaint, a: DigestActions): HTMLElement | null {
   const s = d.source;

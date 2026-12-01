@@ -207,6 +207,18 @@ describe("AsyncPdfDocument, whole-file", () => {
     ).rejects.toThrow();
   });
 
+  it("a page count MuPDF can't give throws, rather than reading as no pages", async () => {
+    // A book whose chapter claims 1.5 GiB: it opens, and counting its pages
+    // (which lays it out) runs out of memory. "No pages" would be a lie.
+    const bomb = readFileSync(join(here, "../../wasm/tests/fixtures/claims-1536mib.epub"));
+    const doc = await AsyncPdfDocument.openWhole(exports, syncCalls(exports), new Uint8Array(bomb));
+    try {
+      await expect(doc.pageCount()).rejects.toThrow(/malloc|memory/i);
+    } finally {
+      doc.close();
+    }
+  });
+
   it("a closed document throws instead of using a stale handle", async () => {
     const doc = await openWhole();
     doc.close();
